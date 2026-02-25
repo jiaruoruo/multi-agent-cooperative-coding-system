@@ -16,6 +16,12 @@ let connectionStatus = {
     claude: false
 };
 
+// Token统计管理
+let tokenStats = {
+    manager: 0,
+    worker: 0
+};
+
 /**
  * 页面加载时初始化
  */
@@ -87,7 +93,7 @@ async function loadConfig() {
     try {
         const response = await fetch(`${API_BASE}/api/config`);
         const data = await response.json();
-        anniu
+        
         if (data.configured) {
             // 更新状态
             updateStatus('configured');
@@ -95,6 +101,62 @@ async function loadConfig() {
     } catch (error) {
         console.error('加载服务器配置失败:', error);
     }
+}
+
+/**
+ * 折叠/展开agent对话框
+ */
+function toggleChatbox(agent) {
+    const chatbox = document.getElementById(agent === 'manager' ? 'manager-chatbox' : 'worker-chatbox');
+    const messagesContainer = document.getElementById(agent === 'manager' ? 'manager-messages' : 'worker-messages');
+    const toggleBtn = chatbox.querySelector('.chatbox-toggle-btn');
+    
+    if (!chatbox || !messagesContainer || !toggleBtn) return;
+    
+    // 切换折叠/展开状态
+    const isCollapsed = chatbox.classList.toggle('collapsed');
+    
+    // 更新按钮文本
+    toggleBtn.textContent = isCollapsed ? '+' : '−';
+    toggleBtn.title = isCollapsed ? '展开' : '最小化';
+}
+
+/**
+ * 关闭当前任务执行详情区域
+ */
+function closeTaskSection() {
+    const taskSection = document.getElementById('current-task-section');
+    if (taskSection) {
+        taskSection.style.display = 'none';
+    }
+}
+
+/**
+ * 更新Token统计
+ */
+function updateTokenStats(agent, tokens) {
+    if (agent === 'manager' || agent === 'worker') {
+        // 累加token数量
+        tokenStats[agent] += tokens;
+        
+        // 更新显示
+        const tokenElement = document.querySelector(`#${agent}-tokens .token-value`);
+        if (tokenElement) {
+            tokenElement.textContent = tokenStats[agent].toLocaleString();
+        }
+    }
+}
+
+/**
+ * 重置Token统计
+ */
+function resetTokenStats() {
+    tokenStats.manager = 0;
+    tokenStats.worker = 0;
+    
+    // 更新显示
+    document.querySelector('#manager-tokens .token-value').textContent = '0';
+    document.querySelector('#worker-tokens .token-value').textContent = '0';
 }
 
 /**
@@ -359,6 +421,9 @@ async function submitTask() {
             // 清空并初始化agent对话框
             clearAgentMessages('manager');
             clearAgentMessages('worker');
+            
+            // 重置Token统计
+            resetTokenStats();
             
             // 显示并初始化当前任务详情区域
             showCurrentTaskSection(description);
@@ -670,10 +735,6 @@ function updateAgentStatus(managerStatus, workerStatus) {
     const managerEl = document.getElementById('manager-status');
     const workerEl = document.getElementById('worker-status');
     
-    // 清除所有状态类
-    managerEl.classList.remove('waiting', 'ready', 'working', 'done');
-    workerEl.classList.remove('waiting', 'ready', 'working', 'done');
-    
     // 状态文本映射
     const statusText = {
         'waiting': 'waiting~',
@@ -684,12 +745,16 @@ function updateAgentStatus(managerStatus, workerStatus) {
     
     // 更新 Manager 状态
     if (managerStatus) {
+        // 只清除Manager的状态类
+        managerEl.classList.remove('waiting', 'ready', 'working', 'done');
         managerEl.textContent = statusText[managerStatus] || managerStatus;
         managerEl.classList.add(managerStatus);
     }
     
     // 更新 Worker 状态
     if (workerStatus) {
+        // 只清除Worker的状态类
+        workerEl.classList.remove('waiting', 'ready', 'working', 'done');
         workerEl.textContent = statusText[workerStatus] || workerStatus;
         workerEl.classList.add(workerStatus);
     }
@@ -828,31 +893,35 @@ function addExecutionLog(message, type = 'info') {
 function updateCurrentTaskStatus(status, message) {
     const statusBadge = document.getElementById('current-task-status-badge');
     
-    statusBadge.className = 'status-badge';
-    
-    if (status === 'success') {
-        statusBadge.classList.add('success');
-        statusBadge.textContent = '✅ 已完成';
-    } else if (status === 'failed') {
-        statusBadge.classList.add('failed');
-        statusBadge.textContent = '❌ 失败';
-    } else {
-        statusBadge.textContent = '运行中';
+    if (statusBadge) {
+        // 更新文本
+        if (status === 'success') {
+            statusBadge.textContent = '已完成';
+            statusBadge.className = 'status-badge success';
+        } else if (status === 'failed') {
+            statusBadge.textContent = '失败';
+            statusBadge.className = 'status-badge failed';
+        } else {
+            statusBadge.textContent = status;
+            statusBadge.className = 'status-badge';
+        }
     }
     
+    // 添加日志消息
     if (message) {
-        addExecutionLog(message, status === 'success' ? 'success' : status === 'failed' ? 'error' : 'info');
+        const logType = status === 'success' ? 'success' : status === 'failed' ? 'error' : 'info';
+        addExecutionLog(message, logType);
     }
 }
 
+
 /**
- * 隐藏当前任务区域
+ * 隐藏当前任务区域（已废弃，改用手动关闭按钮）
+ * 任务完成后不再自动隐藏，需用户主动点击关闭按钮
  */
 function hideCurrentTaskSection() {
-    const section = document.getElementById('current-task-section');
-    setTimeout(() => {
-        section.style.display = 'none';
-    }, 5000); // 5秒后隐藏
+    // 此函数已废弃，保留是为了兼容性
+    // 现在使用 closeTaskSection() 通过关闭按钮手动关闭
 }
 
 // 关闭模态框（点击外部区域）
@@ -1223,6 +1292,10 @@ function addAgentMessage(agent, type, content) {
     
     // 自动滚动到底部
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    
+    // 估算并更新token使用量（简单估算：每4个字符约等于1个token）
+    const estimatedTokens = Math.ceil(content.length / 4);
+    updateTokenStats(agent, estimatedTokens);
 }
 
 /**

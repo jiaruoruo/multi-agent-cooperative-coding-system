@@ -152,13 +152,16 @@
 
                 <!-- 当前任务执行详情 -->
                 <div class="current-task-section" id="current-task-section" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <div class="current-task-header">
                         <h3 style="margin: 0;">⚙️ 当前任务执行详情</h3>
-                        <button id="pause-task-btn" class="btn btn-sm btn-warning" onclick="toggleTaskPause()" style="display: none;">
-                            ⏸️ 暂停任务
-                        </button>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <button id="pause-task-btn" class="btn btn-sm btn-warning" onclick="toggleTaskPause()" style="display: none;">
+                                ⏸️ 暂停任务
+                            </button>
+                            <button class="task-close-btn" onclick="closeTaskSection()" title="关闭">×</button>
+                        </div>
                     </div>
-                    <div class="task-progress-container">
+                    <div class="task-progress-container" id="task-progress-container">
                         <div class="task-info-header">
                             <span id="current-task-desc" class="task-desc"></span>
                             <span id="current-task-status-badge" class="status-badge">运行中</span>
@@ -178,6 +181,10 @@
                             <div class="agent-info">
                                 <h4>Claude Manager</h4>
                                 <p id="manager-status" class="agent-status">waiting~</p>
+                                <div class="agent-tokens" id="manager-tokens">
+                                    <span class="token-label">📊 Tokens:</span>
+                                    <span class="token-value">0</span>
+                                </div>
                             </div>
                         </div>
                         
@@ -193,6 +200,10 @@
                             <div class="agent-info">
                                 <h4>Codex Worker</h4>
                                 <p id="worker-status" class="agent-status">waiting~</p>
+                                <div class="agent-tokens" id="worker-tokens">
+                                    <span class="token-label">📊 Tokens:</span>
+                                    <span class="token-value">0</span>
+                                </div>
                             </div>
                         </div>
                     </div>
