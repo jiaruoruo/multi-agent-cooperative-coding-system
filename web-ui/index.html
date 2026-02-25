@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多智能体协作系统 - Web UI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header>
+            <h1>🤖 多智能体协作系统</h1>
+            <div class="status-bar">
+                <span id="status-indicator" class="status">● 未连接</span>
+                <button id="init-agents-btn" class="btn btn-primary">初始化智能体</button>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧：配置面板 -->
+            <aside class="config-panel">
+                <h2>⚙️ 模型配置</h2>
+                
+                <!-- OpenAI 配置 -->
+                <div class="config-section">
+                    <h3>🔵 OpenAI (GPT)</h3>
+                    <div class="form-group">
+                        <label>API Key</label>
+                        <input type="password" id="openai-key" placeholder="sk-...">
+                    </div>
+                    <div class="form-group">
+                        <label>Base URL</label>
+                        <input type="text" id="openai-url" placeholder="https://api.openai.com/v1">
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="openai-model">
+                            <option value="azure-gpt-5_2">Azure GPT-5.2（最新）</option>
+                            <option value="azure-gpt-5_1">Azure GPT-5.1</option>
+                            <option value="azure-gpt-4">Azure GPT-4</option>
+                            <option value="azure-gpt-3_5-turbo">Azure GPT-3.5-Turbo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Max Tokens</label>
+                        <input type="number" id="openai-max-tokens" placeholder="8000" value="8000" min="1000" max="32000">
+                        <small style="color: #6b7280;">推理模型建议8000以上</small>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn btn-sm" onclick="connectAPI('openai')">连接</button>
+                        <span id="openai-connection-status" class="connection-status disconnected">未连接</span>
+                    </div>
+                </div>
+
+                <!-- Claude 配置 -->
+                <div class="config-section">
+                    <h3>🟣 Claude</h3>
+                    <div class="form-group">
+                        <label>API Key</label>
+                        <input type="password" id="claude-key" placeholder="sk-ant-...">
+                    </div>
+                    <div class="form-group">
+                        <label>Base URL (可选)</label>
+                        <input type="text" id="claude-url" placeholder="留空使用默认">
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="claude-model">
+                            <option value="aws-claude-opus-4-6">AWS Claude Opus 4.6（最新）</option>
+                            <option value="aws-claude-sonnet-4-5">AWS Claude Sonnet 4.5</option>
+                            <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet</option>
+                            <option value="claude-3-opus-20240229">Claude 3 Opus</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Max Tokens</label>
+                        <input type="number" id="claude-max-tokens" placeholder="4000" value="4000" min="1000" max="16000">
+                        <small style="color: #6b7280;">Claude默认4000</small>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn btn-sm" onclick="connectAPI('claude')">连接</button>
+                        <span id="claude-connection-status" class="connection-status disconnected">未连接</span>
+                    </div>
+                </div>
+
+                <!-- 公司认证 -->
+                <div class="config-section">
+                    <h3>🔐 公司认证 (可选)</h3>
+                    <div class="form-group">
+                        <label>Company Token</label>
+                        <input type="password" id="company-token" placeholder="可选">
+                    </div>
+                </div>
+
+                <button class="btn btn-success btn-full" onclick="saveConfig()">💾 保存配置</button>
+                <button class="btn btn-secondary btn-full" onclick="loadConfig()">🔄 刷新配置</button>
+            </aside>
+
+            <!-- 右侧：任务面板 -->
+            <main class="task-panel">
+                <h2>📝 任务提交</h2>
+                
+                <!-- 任务输入区 -->
+                <div class="task-input-section">
+                    <div class="form-group">
+                        <label>任务类型</label>
+                        <select id="task-type">
+                            <option value="code_generation">代码生成</option>
+                            <option value="backend_development">后端开发</option>
+                            <option value="embedded_driver">嵌入式驱动</option>
+                            <option value="embedded_hal">HAL层开发</option>
+                            <option value="embedded_firmware">固件开发</option>
+                            <option value="embedded_rtos">RTOS开发</option>
+                            <option value="api_design">API设计</option>
+                            <option value="database_design">数据库设计</option>
+                            <option value="test_generation">测试生成</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>目标项目（可选）</label>
+                        <select id="target-project">
+                            <option value="">默认输出目录 (output/)</option>
+                        </select>
+                        <small style="color: #6b7280;">选择项目后，代码将保存到项目的 src/ 目录</small>
+                    </div>
+                    <div class="form-group">
+                        <label>任务描述</label>
+                        <textarea id="task-description" rows="4" placeholder="请详细描述您的需求，例如：&#10;创建一个Python函数，实现快速排序算法..."></textarea>
+                    </div>
+                    
+                    <!-- 附件上传区域 -->
+                    <div class="form-group">
+                        <label>📎 参考文档（可选）</label>
+                        <input type="file" id="attachment-input" multiple accept=".pdf,.doc,.docx,.md,.txt" style="display: none;" onchange="handleAttachmentUpload(event)">
+                        <div class="attachment-area">
+                            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('attachment-input').click()">
+                                📎 添加附件
+                            </button>
+                            <span class="attachment-hint">支持: PDF, Word, Markdown, TXT</span>
+                        </div>
+                        <div id="attachment-list" class="attachment-list"></div>
+                    </div>
+                    
+                    <!-- 操作按钮组 -->
+                    <div class="action-buttons">
+                        <button class="btn btn-success" onclick="createProject()">📁 创建工程</button>
+                        <button class="btn btn-primary btn-large" onclick="submitTask()">🚀 提交任务</button>
+                    </div>
+                </div>
+
+                <!-- 当前任务执行详情 -->
+                <div class="current-task-section" id="current-task-section" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 style="margin: 0;">⚙️ 当前任务执行详情</h3>
+                        <button id="pause-task-btn" class="btn btn-sm btn-warning" onclick="toggleTaskPause()" style="display: none;">
+                            ⏸️ 暂停任务
+                        </button>
+                    </div>
+                    <div class="task-progress-container">
+                        <div class="task-info-header">
+                            <span id="current-task-desc" class="task-desc"></span>
+                            <span id="current-task-status-badge" class="status-badge">运行中</span>
+                        </div>
+                        <div class="execution-log" id="execution-log">
+                            <p class="log-empty">等待任务提交...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 智能体状态 -->
+                <div class="agents-status">
+                    <h3>🤖 智能体状态</h3>
+                    <div class="agent-cards">
+                        <div class="agent-card">
+                            <div class="agent-icon">👔</div>
+                            <div class="agent-info">
+                                <h4>Claude Manager</h4>
+                                <p id="manager-status" class="agent-status">waiting~</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 通信管道 -->
+                        <div class="communication-pipe">
+                            <div class="pipe-line"></div>
+                            <div class="data-packet" id="data-packet"></div>
+                            <div class="pipe-label" id="pipe-label">待命中</div>
+                        </div>
+                        
+                        <div class="agent-card">
+                            <div class="agent-icon">⚡</div>
+                            <div class="agent-info">
+                                <h4>Codex Worker</h4>
+                                <p id="worker-status" class="agent-status">waiting~</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agent实时对话框 -->
+                <div class="agent-chatboxes">
+                    <h3>💬 智能体工作台</h3>
+                    <div class="chatboxes-container">
+                        <!-- Claude Manager 对话框 -->
+                        <div class="agent-chatbox" id="manager-chatbox">
+                            <div class="chatbox-header">
+                                <span class="chatbox-icon">👔</span>
+                                <span class="chatbox-title">Claude Manager</span>
+                                <span class="chatbox-status" id="manager-chat-status">待机中</span>
+                                <button class="chatbox-toggle-btn" onclick="toggleChatbox('manager')" title="最小化/展开">−</button>
+                            </div>
+                            <div class="chatbox-messages" id="manager-messages">
+                                <div class="chatbox-message system">
+                                    <div class="message-content">系统就绪，等待任务...</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Codex Worker 对话框 -->
+                        <div class="agent-chatbox" id="worker-chatbox">
+                            <div class="chatbox-header">
+                                <span class="chatbox-icon">⚡</span>
+                                <span class="chatbox-title">Codex Worker</span>
+                                <span class="chatbox-status" id="worker-chat-status">待机中</span>
+                                <button class="chatbox-toggle-btn" onclick="toggleChatbox('worker')" title="最小化/展开">−</button>
+                            </div>
+                            <div class="chatbox-messages" id="worker-messages">
+                                <div class="chatbox-message system">
+                                    <div class="message-content">系统就绪，等待任务...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 任务历史 -->
+                <div class="task-history">
+                    <h3>📋 任务历史</h3>
+                    <div id="task-list" class="task-list">
+                        <p class="empty-message">暂无任务记录</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- 任务详情模态框 -->
+        <div id="task-modal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal()">&times;</span>
+                <h2>任务详情</h2>
+                <div id="task-details"></div>
+            </div>
+        </div>
+
+        <!-- 创建工程模态框 -->
+        <div id="project-modal" class="project-modal">
+            <div class="project-modal-content">
+                <span class="close" onclick="closeProjectModal()">&times;</span>
+                <h3>📁 创建项目工程</h3>
+                
+                <div class="form-group">
+                    <label>项目名称</label>
+                    <input type="text" id="project-name" placeholder="例如: my-embedded-project">
+                </div>
+                
+                <div class="form-group">
+                    <label>选择工程模板</label>
+                    <div class="project-template-grid">
+                        <div class="template-card" onclick="selectTemplate('embedded-bare')">
+                            <div class="template-icon">🔧</div>
+                            <div class="template-name">裸机工程</div>
+                            <div class="template-desc">基础嵌入式裸机开发</div>
+                        </div>
+                        <div class="template-card" onclick="selectTemplate('embedded-rtos')">
+                            <div class="template-icon">⚙️</div>
+                            <div class="template-name">RTOS工程</div>
+                            <div class="template-desc">FreeRTOS/RT-Thread</div>
+                        </div>
+                        <div class="template-card" onclick="selectTemplate('embedded-driver')">
+                            <div class="template-icon">🔌</div>
+                            <div class="template-name">驱动工程</div>
+                            <div class="template-desc">外设驱动开发</div>
+                        </div>
+                        <div class="template-card" onclick="selectTemplate('backend-api')">
+                            <div class="template-icon">🌐</div>
+                            <div class="template-name">后端API</div>
+                            <div class="template-desc">Node.js/Express API</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="project-actions">
+                    <button class="btn btn-secondary" onclick="closeProjectModal()">取消</button>
+                    <button class="btn btn-primary" onclick="confirmCreateProject()">创建工程</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

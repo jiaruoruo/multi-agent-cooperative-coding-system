@@ -1,0 +1,47 @@
+{
+  "name": "multi-agent-system",
+  "version": "1.0.0",
+  "description": "Claude-Codex 多智能体协作系统",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "setup": "ts-node setup-config.ts",
+    "web": "ts-node --transpile-only web-server.ts",
+    "cli": "ts-node cli.ts",
+    "example:backend": "ts-node examples/backend-task.ts",
+    "example:workflow": "ts-node examples/workflow-demo.ts",
+    "example:embedded": "ts-node examples/embedded-demo.ts"
+  },
+  "keywords": [
+    "multi-agent",
+    "claude",
+    "codex",
+    "ai",
+    "collaboration"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "uuid": "^9.0.1",
+    "winston": "^3.11.0",
+    "openai": "^4.24.1",
+    "@anthropic-ai/sdk": "^0.20.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "axios": "^1.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.6",
+    "@types/uuid": "^9.0.7",
+    "@types/jest": "^29.5.11",
+    "@types/express": "^4.17.17",
+    "typescript": "^5.3.3",
+    "ts-node": "^10.9.2",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.1"
+  }
+}
